@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Ledger HR — Human Resource Management System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#1B2430; --ink-soft:#2B3547; --paper:#F7F5F1; --paper-dim:#EDEAE2;
+    --slate:#5C6B73; --amber:#C98A3E; --amber-soft:#F1DDBB;
+    --green:#4C7A62; --green-soft:#DCEAE3; --rust:#B4483A; --rust-soft:#F3DEDB;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:'Inter',sans-serif;background:var(--paper);color:var(--ink);}
+  h1,h2,h3,.display{font-family:'Fraunces',serif;font-weight:600;}
+  .mono{font-family:'IBM Plex Mono',monospace;}
+  button{font-family:'Inter',sans-serif;cursor:pointer;}
+  input,textarea{font-family:'Inter',sans-serif;}
+
+  /* ---------- AUTH ---------- */
+  #auth-screen{display:flex;min-height:100vh;background:var(--ink);}
+  .auth-left{flex:1 1 46%;display:flex;flex-direction:column;justify-content:space-between;
+    padding:48px 56px;color:var(--paper);}
+  .brand{display:flex;align-items:center;gap:10px;}
+  .brand-icon{width:34px;height:34px;border-radius:8px;background:var(--amber);
+    display:flex;align-items:center;justify-content:center;font-size:16px;}
+  .auth-left h1{font-size:42px;line-height:1.1;margin:0 0 18px 0;max-width:440px;}
+  .auth-left p{color:#B9C0CC;font-size:15px;line-height:1.6;max-width:400px;}
+  .ledger-grid{display:grid;grid-template-columns:repeat(10,1fr);gap:6px;margin-top:32px;max-width:420px;}
+  .ledger-cell{width:100%;padding-top:100%;border-radius:3px;background:#33404F;}
+  .foot-note{color:#8993A3;font-size:12px;}
+
+  .auth-right{flex:1 1 54%;background:var(--paper);display:flex;align-items:center;justify-content:center;padding:24px;}
+  .auth-box{width:100%;max-width:400px;}
+  .tabs{display:flex;gap:4px;background:#fff;border:1px solid var(--paper-dim);border-radius:11px;padding:4px;margin-bottom:28px;}
+  .tab{flex:1;padding:10px 0;border:none;border-radius:8px;background:transparent;color:var(--slate);
+    font-weight:600;font-size:14px;}
+  .tab.active{background:var(--ink);color:var(--paper);}
+  .auth-box h2{font-size:24px;margin:0 0 6px 0;}
+  .auth-box .sub{color:var(--slate);font-size:14px;margin:0 0 24px 0;}
+  .field{display:block;margin-bottom:16px;}
+  .field-label{font-size:12.5px;font-weight:600;color:var(--slate);margin-bottom:6px;}
+  .input{width:100%;padding:11px 13px;border:1.5px solid var(--paper-dim);border-radius:9px;
+    font-size:14.5px;background:var(--paper);outline:none;}
+  .role-toggle{display:flex;gap:10px;}
+  .role-btn{flex:1;padding:10px 0;border-radius:9px;border:1.5px solid var(--paper-dim);background:#fff;
+    color:var(--slate);font-weight:600;font-size:13.5px;text-transform:capitalize;}
+  .role-btn.active{border-color:var(--ink);background:var(--ink);color:var(--paper);}
+  .btn-primary{width:100%;padding:13px 0;background:var(--ink);color:var(--paper);border:none;border-radius:10px;
+    font-weight:600;font-size:15px;}
+  .btn-primary:hover{opacity:.88;}
+  .error-box{background:var(--rust-soft);color:var(--rust);font-size:13px;padding:10px 12px;border-radius:8px;margin-bottom:16px;}
+  .demo-note{text-align:center;color:var(--slate);font-size:12px;margin-top:22px;}
+
+  /* ---------- APP SHELL ---------- */
+  #app-screen{display:none;min-height:100vh;}
+  .shell{display:flex;min-height:100vh;}
+  .sidebar{width:230px;min-width:230px;background:var(--ink);color:var(--paper);display:flex;flex-direction:column;
+    padding:26px 18px;}
+  .sidebar .brand{padding:0 8px;margin-bottom:34px;}
+  .sidebar .brand span{font-family:'Fraunces',serif;font-size:17px;font-weight:600;}
+  .nav-item{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:9px;border:none;
+    background:transparent;color:#C7CDD6;font-weight:600;font-size:14px;text-align:left;width:100%;margin-bottom:3px;}
+  .nav-item.active{background:rgba(201,138,62,0.16);color:var(--amber);}
+  .nav-icon{width:17px;text-align:center;}
+  .sidebar-footer{margin-top:auto;padding-top:20px;border-top:1px solid #33404F;}
+  .user-chip{display:flex;align-items:center;gap:10px;padding:8px;margin-bottom:8px;}
+  .avatar{width:34px;height:34px;border-radius:50%;background:#3A4657;display:flex;align-items:center;
+    justify-content:center;font-family:'Fraunces',serif;font-weight:600;font-size:14px;color:var(--amber);flex-shrink:0;}
+  .user-name{font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .user-title{font-size:11.5px;color:#8993A3;}
+  .logout-btn{display:flex;align-items:center;gap:9px;width:100%;padding:9px 12px;background:transparent;
+    border:none;border-radius:8px;color:#C7CDD6;font-weight:600;font-size:13.5px;}
+
+  .main{flex:1;padding:30px 40px;overflow-y:auto;}
+  .topbar{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:26px;}
+  .topbar h1{font-size:26px;margin:0;}
+  .topbar .sub{color:var(--slate);font-size:14px;margin:5px 0 0 0;}
+  .icon-btn{width:38px;height:38px;border-radius:10px;background:#fff;border:1px solid var(--paper-dim);
+    display:flex;align-items:center;justify-content:center;margin-left:10px;}
+
+  .card{background:#fff;border:1px solid var(--paper-dim);border-radius:14px;padding:20px;
+    box-shadow:0 1px 2px rgba(27,36,48,.04);}
+  .card-title{font-family:'Fraunces',serif;font-size:16px;font-weight:600;margin-bottom:14px;}
+  .grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px;}
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  .stat-value{font-family:'Fraunces',serif;font-size:28px;font-weight:600;}
+  .stat-label{font-size:13px;color:var(--slate);margin-top:4px;}
+
+  .pill{font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;white-space:nowrap;}
+  .pill-green{background:var(--green-soft);color:var(--green);}
+  .pill-rust{background:var(--rust-soft);color:var(--rust);}
+  .pill-amber{background:var(--amber-soft);color:#8A5A1E;}
+  .pill-slate{background:#E9E7E2;color:var(--slate);}
+
+  .ledger{display:grid;grid-template-columns:repeat(10,1fr);gap:7px;}
+  .ledger-day{display:flex;flex-direction:column;align-items:center;gap:4px;}
+  .dot{width:26px;height:26px;border-radius:6px;display:flex;align-items:center;justify-content:center;}
+  .dot-inner{width:8px;height:8px;border-radius:50%;}
+  .day-num{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--slate);}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;}
+  .legend-item{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--slate);}
+
+  .row-line{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-top:1px solid var(--paper-dim);}
+  .btn-ghost{background:transparent;border:1.5px solid rgba(27,36,48,.2);border-radius:10px;padding:9px 16px;
+    font-weight:600;font-size:13.5px;color:var(--ink);}
+  .btn-approve{display:flex;align-items:center;gap:5px;background:var(--green-soft);color:var(--green);border:none;
+    border-radius:8px;padding:8px 14px;font-weight:600;font-size:13px;}
+  .btn-reject{display:flex;align-items:center;gap:5px;background:var(--rust-soft);color:var(--rust);border:none;
+    border-radius:8px;padding:8px 14px;font-weight:600;font-size:13px;}
+
+  .emp-card{cursor:pointer;}
+  .emp-header{display:flex;align-items:center;gap:12px;margin-bottom:12px;}
+  .big-avatar{width:42px;height:42px;border-radius:50%;background:var(--amber-soft);display:flex;
+    align-items:center;justify-content:center;font-family:'Fraunces',serif;font-weight:600;color:#8A5A1E;flex-shrink:0;}
+
+  .back-link{display:flex;align-items:center;gap:6px;background:none;border:none;color:var(--slate);
+    font-weight:600;font-size:13.5px;margin-bottom:16px;padding:0;}
+
+  table.payroll{width:100%;border-collapse:collapse;}
+  table.payroll th{text-align:left;font-size:12px;color:var(--slate);font-weight:600;padding:0 4px 10px 4px;
+    border-bottom:1px solid var(--paper-dim);}
+  table.payroll td{padding:13px 4px;border-bottom:1px solid var(--paper-dim);font-size:13.5px;}
+  .net-cell{font-family:'IBM Plex Mono',monospace;font-weight:700;color:var(--green);}
+
+  .hidden{display:none !important;}
+  @media (max-width:900px){
+    .auth-left{display:none;}
+    .grid-4{grid-template-columns:repeat(2,1fr);}
+    .grid-2{grid-template-columns:1fr;}
+    .sidebar{width:76px;min-width:76px;padding:20px 10px;}
+    .sidebar .brand span, .user-name, .user-title, .nav-item span.label{display:none;}
+    .main{padding:20px;}
+  }
+</style>
+</head>
+<body>
+
+<!-- ===================== AUTH SCREEN ===================== -->
+<div id="auth-screen">
+  <div class="auth-left">
+    <div class="brand"><div class="brand-icon">🕒</div><span class="display" style="font-size:19px;">Ledger HR</span></div>
+    <div>
+      <h1>Every workday,<br/>perfectly aligned.</h1>
+      <p>One ledger for attendance, leave, and payroll — kept in sync for every employee and every approval, automatically.</p>
+      <div class="ledger-grid" id="hero-ledger"></div>
+    </div>
+    <div class="foot-note mono">Human Resource Management System</div>
+  </div>
+
+  <div class="auth-right">
+    <div class="auth-box">
+      <div class="tabs">
+        <button class="tab active" id="tab-signin" onclick="setAuthMode('signin')">Sign in</button>
+        <button class="tab" id="tab-signup" onclick="setAuthMode('signup')">Sign up</button>
+      </div>
+      <h2 id="auth-title">Welcome back</h2>
+      <p class="sub" id="auth-sub">Sign in to reach your dashboard.</p>
+
+      <form id="auth-form" onsubmit="handleAuthSubmit(event)">
+        <div class="field hidden" id="field-empid">
+          <div class="field-label">Employee ID</div>
+          <input class="input" id="empid" placeholder="EMP-1042"/>
+        </div>
+        <div class="field">
+          <div class="field-label">Email</div>
+          <input class="input" type="email" id="email" placeholder="you@company.com"/>
+        </div>
+        <div class="field">
+          <div class="field-label">Password</div>
+          <input class="input" type="password" id="password" placeholder="••••••••"/>
+        </div>
+        <div class="field">
+          <div class="field-label" id="role-label">Sign in as</div>
+          <div class="role-toggle">
+            <button type="button" class="role-btn active" data-role="employee" onclick="setRole('employee')">Employee</button>
+            <button type="button" class="role-btn" data-role="admin" onclick="setRole('admin')">HR / Admin</button>
+          </div>
+        </div>
+        <div class="error-box hidden" id="auth-error"></div>
+        <button type="submit" class="btn-primary" id="auth-submit-btn">Sign in</button>
+      </form>
+      <div class="demo-note mono">Demo build — connects to your Node.js / MongoDB API</div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== APP SCREEN ===================== -->
+<div id="app-screen">
+  <div class="shell">
+    <div class="sidebar">
+      <div class="brand"><div class="brand-icon">🕒</div><span>Ledger HR</span></div>
+      <div id="nav-container"></div>
+      <div class="sidebar-footer">
+        <div class="user-chip">
+          <div class="avatar" id="user-avatar"></div>
+          <div>
+            <div class="user-name" id="user-name"></div>
+            <div class="user-title" id="user-title"></div>
+          </div>
+        </div>
+        <button class="logout-btn" onclick="logout()">⏻ <span class="label">Log out</span></button>
+      </div>
+    </div>
+    <div class="main" id="main-content"></div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   DATA (frontend-only mock store; swap for fetch() calls to your
+   Node/Express + MongoDB API — see notes at bottom of file)
+   ============================================================ */
+const TODAY = 18, MONTH_DAYS = 30;
+function seedAttendance(seed){
+  const statuses = ["present","present","present","absent","half","leave"];
+  const out = [];
+  for(let i=0;i<MONTH_DAYS;i++){
+    const day = i+1;
+    if(day > TODAY){ out.push({day, status:"upcoming"}); continue; }
+    if((day+seed)%7===0 || (day+seed)%7===1){ out.push({day, status:"leave"}); continue; }
+    out.push({day, status: statuses[(day+seed)%statuses.length]});
+  }
+  return out;
+}
+
+let employees = [
+  { id:"EMP-1042", name:"Priya Nair", title:"Frontend Engineer", dept:"Engineering",
+    email:"priya.nair@company.com", phone:"+91 98765 43210", address:"14 Lakeview Road, Kolkata",
+    joined:"2023-02-14", salary:{base:62000,hra:12400,allowances:5000,deductions:3200}, attendance:seedAttendance(2) },
+  { id:"EMP-1108", name:"Arindam Ghosh", title:"Backend Engineer", dept:"Engineering",
+    email:"arindam.ghosh@company.com", phone:"+91 91234 56780", address:"22 Park Street, Siliguri",
+    joined:"2022-08-01", salary:{base:68000,hra:13600,allowances:4500,deductions:3600}, attendance:seedAttendance(4) },
+  { id:"EMP-1231", name:"Sneha Roy", title:"HR Associate", dept:"Human Resources",
+    email:"sneha.roy@company.com", phone:"+91 99887 66554", address:"9 Hill Cart Road, Jalpaiguri",
+    joined:"2024-01-10", salary:{base:48000,hra:9600,allowances:3000,deductions:2400}, attendance:seedAttendance(6) },
+];
+const ADMIN = { id:"ADM-0001", name:"Rahul Sen", title:"HR Officer", dept:"Human Resources" };
+const LEAVE_TYPES = ["Paid","Sick","Unpaid"];
+let leaves = [
+  { id:"LV-901", empId:"EMP-1042", empName:"Priya Nair", type:"Sick", start:"2026-07-08", end:"2026-07-09", remarks:"Fever, resting at home.", status:"Pending" },
+  { id:"LV-902", empId:"EMP-1108", empName:"Arindam Ghosh", type:"Paid", start:"2026-07-14", end:"2026-07-16", remarks:"Family function.", status:"Pending" },
+  { id:"LV-903", empId:"EMP-1231", empName:"Sneha Roy", type:"Unpaid", start:"2026-06-20", end:"2026-06-20", remarks:"Personal errand.", status:"Approved" },
+];
+
+let session = null;      // "employee" | "admin"
+let authMode = "signin";
+let authRole = "employee";
+let currentView = "dashboard";
+let selectedEmpId = null;
+const currentEmployee = () => employees[0]; // logged-in employee for this demo
+
+/* ---------- helpers ---------- */
+function initials(name){ return name.split(" ").map(n=>n[0]).join(""); }
+function inr(n){ return "₹" + Math.abs(n).toLocaleString("en-IN"); }
+function statusMeta(status){
+  const map = {
+    present:{c:"#4C7A62",bg:"#DCEAE3"}, absent:{c:"#B4483A",bg:"#F3DEDB"},
+    half:{c:"#C98A3E",bg:"#F1DDBB"}, leave:{c:"#7B6FA6",bg:"#E7E3F3"},
+    upcoming:{c:"#5C6B73",bg:"#E9E7E2"},
+  };
+  return map[status] || map.upcoming;
+}
+function dot(status){
+  const m = statusMeta(status);
+  return `<div class="dot" style="background:${m.bg};border:1px solid ${m.c}22" title="${status}">
+    <div class="dot-inner" style="background:${m.c}"></div></div>`;
+}
+function ledgerHTML(attendance){
+  return `<div class="ledger">${attendance.map(d=>`
+    <div class="ledger-day">${dot(d.status)}<span class="day-num">${d.day}</span></div>
+  `).join("")}</div>`;
+}
+function legendHTML(){
+  const items = [["present","Present"],["absent","Absent"],["half","Half-day"],["leave","Leave"],["upcoming","Upcoming"]];
+  return `<div class="legend">${items.map(([s,l])=>`<div class="legend-item">${dot(s)}<span>${l}</span></div>`).join("")}</div>`;
+}
+function pill(text, tone){ return `<span class="pill pill-${tone}">${text}</span>`; }
+function leaveTone(status){ return status==="Approved"?"green":status==="Rejected"?"rust":"amber"; }
+
+/* ============================================================
+   AUTH SCREEN LOGIC
+   ============================================================ */
+document.getElementById("hero-ledger").innerHTML = Array.from({length:30},(_,i)=>{
+  const amber = i%13===0;
+  return `<div class="ledger-cell" style="background:${amber?'#C98A3E':(i%7!==0 && i%11!==3)?'#4A5568':'#33404F'}"></div>`;
+}).join("");
+
+function setAuthMode(mode){
+  authMode = mode;
+  document.getElementById("tab-signin").classList.toggle("active", mode==="signin");
+  document.getElementById("tab-signup").classList.toggle("active", mode==="signup");
+  document.getElementById("field-empid").classList.toggle("hidden", mode!=="signup");
+  document.getElementById("role-label").textContent = mode==="signin" ? "Sign in as" : "Role";
+  document.getElementById("auth-title").textContent = mode==="signin" ? "Welcome back" : "Create your account";
+  document.getElementById("auth-sub").textContent = mode==="signin" ? "Sign in to reach your dashboard." : "Register with your employee details.";
+  document.getElementById("auth-submit-btn").textContent = mode==="signin" ? "Sign in" : "Create account";
+  document.getElementById("auth-error").classList.add("hidden");
+}
+function setRole(role){
+  authRole = role;
+  document.querySelectorAll(".role-btn").forEach(b=>b.classList.toggle("active", b.dataset.role===role));
+}
+function handleAuthSubmit(e){
+  e.preventDefault();
+  const email = document.getElementById("email").value;
+  const password = document.getElementById("password").value;
+  const errBox = document.getElementById("auth-error");
+  if(!email || !password){ errBox.textContent = "Enter your email and password to continue."; errBox.classList.remove("hidden"); return; }
+  if(password.length < 6){ errBox.textContent = "Password must be at least 6 characters."; errBox.classList.remove("hidden"); return; }
+  errBox.classList.add("hidden");
+  session = authRole;
+  currentView = "dashboard";
+  selectedEmpId = null;
+  document.getElementById("auth-screen").style.display = "none";
+  document.getElementById("app-screen").style.display = "block";
+  renderShell();
+}
+function logout(){
+  session = null;
+  document.getElementById("app-screen").style.display = "none";
+  document.getElementById("auth-screen").style.display = "flex";
+}
+
+/* ============================================================
+   NAV / SHELL
+   ============================================================ */
+const NAV = {
+  employee: [
+    ["dashboard","🕒","Dashboard"], ["profile","👤","Profile"], ["attendance","📅","Attendance"],
+    ["leave","🗓️","Leave"], ["payroll","💰","Payroll"],
+  ],
+  admin: [
+    ["dashboard","🕒","Dashboard"], ["employees","👥","Employees"], ["attendance","📅","Attendance"],
+    ["leave","🗓️","Leave approvals"], ["payroll","💰","Payroll"],
+  ],
+};
+function renderShell(){
+  const user = session === "admin" ? ADMIN : currentEmployee();
+  document.getElementById("user-avatar").textContent = initials(user.name);
+  document.getElementById("user-name").textContent = user.name;
+  document.getElementById("user-title").textContent = user.title;
+
+  const nav = NAV[session];
+  document.getElementById("nav-container").innerHTML = nav.map(([key,icon,label])=>`
+    <button class="nav-item ${currentView===key?'active':''}" onclick="goTo('${key}')">
+      <span class="nav-icon">${icon}</span><span class="label">${label}</span>
+    </button>
+  `).join("");
+
+  render();
+}
+function goTo(view){ currentView = view; selectedEmpId = null; renderShell(); }
+function topbar(title, sub){
+  return `<div class="topbar">
+    <div><h1 class="display">${title}</h1>${sub?`<div class="sub">${sub}</div>`:""}</div>
+    <div style="display:flex;">
+      <div class="icon-btn">🔍</div>
+      <div class="icon-btn" style="position:relative;">🔔<div style="position:absolute;top:8px;right:9px;width:6px;height:6px;border-radius:50%;background:#B4483A;"></div></div>
+    </div>
+  </div>`;
+}
+
+/* ============================================================
+   RENDER ROUTER
+   ============================================================ */
+function render(){
+  const el = document.getElementById("main-content");
+  if(session === "employee"){
+    const e = currentEmployee();
+    if(currentView==="profile") el.innerHTML = employeeProfileView(e);
+    else if(currentView==="attendance") el.innerHTML = employeeAttendanceView(e);
+    else if(currentView==="leave") el.innerHTML = employeeLeaveView(e);
+    else if(currentView==="payroll") el.innerHTML = employeePayrollView(e);
+    else el.innerHTML = employeeDashboardView(e);
+  } else {
+    if(currentView==="employees"){
+      const sel = employees.find(x=>x.id===selectedEmpId);
+      el.innerHTML = sel ? adminEmployeeDetailView(sel) : adminEmployeesView();
+    }
+    else if(currentView==="attendance") el.innerHTML = adminAttendanceView();
+    else if(currentView==="leave") el.innerHTML = adminLeaveView();
+    else if(currentView==="payroll") el.innerHTML = adminPayrollView();
+    else el.innerHTML = adminDashboardView();
+  }
+}
+
+/* ---------- EMPLOYEE: dashboard ---------- */
+function employeeDashboardView(e){
+  const present = e.attendance.filter(d=>d.status==="present").length;
+  const absent = e.attendance.filter(d=>d.status==="absent").length;
+  const leaveDays = e.attendance.filter(d=>d.status==="leave").length;
+  const mine = leaves.filter(l=>l.empId===e.id);
+  const pending = mine.filter(l=>l.status==="Pending").length;
+  const net = e.salary.base + e.salary.hra + e.salary.allowances - e.salary.deductions;
+  return `
+    ${topbar("Good to see you, "+e.name.split(" ")[0], e.title+" · "+e.dept)}
+    <div class="grid-4">
+      <div class="card"><div class="stat-value">${present}</div><div class="stat-label">Present days</div></div>
+      <div class="card"><div class="stat-value">${absent}</div><div class="stat-label">Absent days</div></div>
+      <div class="card"><div class="stat-value">${leaveDays}</div><div class="stat-label">Leave days</div></div>
+      <div class="card"><div class="stat-value">${pending}</div><div class="stat-label">Pending requests</div></div>
+    </div>
+    <div class="card" style="margin-bottom:22px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+        <div><div class="card-title" style="margin-bottom:2px;">This month's ledger</div>
+        <div class="sub" style="font-size:13px;color:var(--slate);">Day-by-day attendance record</div></div>
+        ${legendHTML()}
+      </div>
+      ${ledgerHTML(e.attendance)}
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">Recent leave requests</div>
+        ${mine.length===0?'<div style="color:var(--slate);font-size:13.5px;">No leave requests yet.</div>':mine.map(l=>`
+          <div class="row-line">
+            <div><div style="font-size:13.5px;font-weight:600;">${l.type} leave</div>
+            <div style="font-size:12px;color:var(--slate);">${l.start} → ${l.end}</div></div>
+            ${pill(l.status, leaveTone(l.status))}
+          </div>`).join("")}
+      </div>
+      <div class="card">
+        <div class="card-title">Salary snapshot</div>
+        <div class="row-line" style="border-top:none;padding-top:0;"><span style="color:var(--slate);font-size:13.5px;">Base pay</span><span style="font-weight:600;">${inr(e.salary.base)}</span></div>
+        <div class="row-line"><span style="color:var(--slate);font-size:13.5px;">HRA</span><span style="font-weight:600;">${inr(e.salary.hra)}</span></div>
+        <div class="row-line"><span style="font-weight:600;">Net pay</span><span style="font-weight:700;color:var(--green);">${inr(net)}</span></div>
+      </div>
+    </div>`;
+}
+
+/* ---------- EMPLOYEE: profile ---------- */
+let editingProfile = false;
+function employeeProfileView(e){
+  return `
+    ${topbar("Your profile","Personal details, job details, and salary structure")}
+    <div style="display:grid;grid-template-columns:260px 1fr;gap:20px;">
+      <div class="card" style="text-align:center;">
+        <div class="big-avatar" style="width:84px;height:84px;font-size:28px;margin:0 auto 14px auto;">${initials(e.name)}</div>
+        <div class="card-title" style="margin-bottom:2px;">${e.name}</div>
+        <div style="font-size:13px;color:var(--slate);margin-bottom:8px;">${e.title}</div>
+        ${pill(e.id,"slate")}
+        <div style="margin-top:16px;"><button class="btn-ghost" style="width:100%;" onclick="toggleEditProfile()">${editingProfile?"Cancel edit":"✏️ Edit contact details"}</button></div>
+      </div>
+      <div style="display:grid;gap:14px;">
+        <div class="card">
+          <div class="card-title">Personal details</div>
+          <div class="grid-2">
+            <div><div style="font-size:12px;color:var(--slate);margin-bottom:4px;">Email</div><div style="font-size:14px;font-weight:500;">${e.email}</div></div>
+            <div><div style="font-size:12px;color:var(--slate);margin-bottom:4px;">Phone</div>
+              ${editingProfile ? `<input class="input" id="edit-phone" value="${e.phone}" style="padding:7px 10px;font-size:13.5px;"/>` : `<div style="font-size:14px;font-weight:500;">${e.phone}</div>`}
+            </div>
+            <div style="grid-column:1/-1;"><div style="font-size:12px;color:var(--slate);margin-bottom:4px;">Address</div>
+              ${editingProfile ? `<input class="input" id="edit-address" value="${e.address}" style="padding:7px 10px;font-size:13.5px;"/>` : `<div style="font-size:14px;font-weight:500;">${e.address}</div>`}
+            </div>
+          </div>
+          ${editingProfile ? `<div style="margin-top:14px;"><button class="btn-primary" style="width:auto;padding:11px 20px;" onclick="saveProfile()">Save changes</button></div>` : ""}
+        </div>
+        <div class="card">
+          <div class="card-title">Job details</div>
+          <div class="grid-2">
+            <div><div style="font-size:12px;color:var(--slate);margin-bottom:4px;">Department</div><div style="font-size:14px;font-weight:500;">${e.dept}</div></div>
+            <div><div style="font-size:12px;color:var(--slate);margin-bottom:4px;">Joined</div><div style="font-size:14px;font-weight:500;">${e.joined}</div></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title" style="margin-bottom:6px;">Documents</div>
+          <div style="font-size:13.5px;color:var(--slate);">No documents uploaded yet. Your HR officer can attach onboarding files here.</div>
+        </div>
+      </div>
+    </div>`;
+}
+function toggleEditProfile(){ editingProfile = !editingProfile; render(); }
+function saveProfile(){
+  const e = currentEmployee();
+  e.phone = document.getElementById("edit-phone").value;
+  e.address = document.getElementById("edit-address").value;
+  editingProfile = false;
+  render();
+}
+
+/* ---------- EMPLOYEE: attendance ---------- */
+function employeeAttendanceView(e){
+  return `
+    ${topbar("Attendance","Your daily record for this month")}
+    <div class="card" style="margin-bottom:16px;">
+      <div style="display:flex;justify-content:space-between;margin-bottom:16px;">
+        <div class="card-title" style="margin-bottom:0;">July 2026</div>${legendHTML()}
+      </div>
+      ${ledgerHTML(e.attendance)}
+    </div>
+    <div class="card">
+      <div class="card-title" style="margin-bottom:6px;">Check-in / check-out</div>
+      <div style="font-size:13.5px;color:var(--slate);margin-bottom:14px;">Mark today's attendance.</div>
+      <div style="display:flex;gap:10px;">
+        <button class="btn-primary" style="width:auto;padding:11px 20px;">Check in</button>
+        <button class="btn-ghost">Check out</button>
+      </div>
+    </div>`;
+}
+
+/* ---------- EMPLOYEE: leave ---------- */
+let leaveForm = { type:"Paid", start:"", end:"", remarks:"" };
+function employeeLeaveView(e){
+  const mine = leaves.filter(l=>l.empId===e.id).slice().reverse();
+  return `
+    ${topbar("Leave & time-off","Apply for leave and track your requests")}
+    <div style="display:grid;grid-template-columns:380px 1fr;gap:18px;">
+      <div class="card">
+        <div class="card-title">Apply for leave</div>
+        <div class="field">
+          <div class="field-label">Leave type</div>
+          <div class="role-toggle">
+            ${LEAVE_TYPES.map(t=>`<button type="button" class="role-btn ${leaveForm.type===t?'active':''}" onclick="setLeaveType('${t}')">${t}</button>`).join("")}
+          </div>
+        </div>
+        <div class="field"><div class="field-label">Start date</div><input type="date" class="input" id="lv-start" value="${leaveForm.start}"/></div>
+        <div class="field"><div class="field-label">End date</div><input type="date" class="input" id="lv-end" value="${leaveForm.end}"/></div>
+        <div class="field"><div class="field-label">Remarks</div><textarea class="input" id="lv-remarks" style="min-height:70px;resize:vertical;" placeholder="Add a short note for your approver">${leaveForm.remarks}</textarea></div>
+        <div class="error-box hidden" id="leave-error"></div>
+        <button class="btn-primary" onclick="submitLeave()">Submit request</button>
+      </div>
+      <div class="card">
+        <div class="card-title">Your requests</div>
+        ${mine.length===0?'<div style="color:var(--slate);font-size:13.5px;">You haven\\'t applied for leave yet.</div>':mine.map(l=>`
+          <div class="row-line" style="align-items:flex-start;">
+            <div><div style="font-size:14px;font-weight:600;">${l.type} leave</div>
+              <div style="font-size:12.5px;color:var(--slate);margin-top:2px;">${l.start} → ${l.end}</div>
+              ${l.remarks?`<div style="font-size:12.5px;color:var(--slate);margin-top:4px;font-style:italic;">"${l.remarks}"</div>`:""}
+            </div>
+            ${pill(l.status, leaveTone(l.status))}
+          </div>`).join("")}
+      </div>
+    </div>`;
+}
+function setLeaveType(t){ leaveForm.type = t; render(); }
+function submitLeave(){
+  const start = document.getElementById("lv-start").value;
+  const end = document.getElementById("lv-end").value;
+  const remarks = document.getElementById("lv-remarks").value;
+  const errBox = document.getElementById("leave-error");
+  if(!start || !end){ errBox.textContent = "Choose a start and end date."; errBox.classList.remove("hidden"); return; }
+  if(new Date(end) < new Date(start)){ errBox.textContent = "End date can't be before the start date."; errBox.classList.remove("hidden"); return; }
+  const e = currentEmployee();
+  leaves.push({ id:"LV-"+Math.floor(Math.random()*9000+1000), empId:e.id, empName:e.name, type:leaveForm.type, start, end, remarks, status:"Pending" });
+  leaveForm = { type:"Paid", start:"", end:"", remarks:"" };
+  render();
+}
+
+/* ---------- EMPLOYEE: payroll ---------- */
+function employeePayrollView(e){
+  const s = e.salary; const net = s.base+s.hra+s.allowances-s.deductions;
+  return `
+    ${topbar("Payroll","Read-only view of your current salary structure")}
+    <div style="display:grid;grid-template-columns:1fr 300px;gap:18px;">
+      <div class="card">
+        <div class="card-title">Salary breakdown</div>
+        <div class="row-line" style="border-top:none;padding-top:0;"><span style="color:var(--slate);">Base pay</span><span style="font-weight:600;" class="mono">${inr(s.base)}</span></div>
+        <div class="row-line"><span style="color:var(--slate);">House rent allowance</span><span style="font-weight:600;" class="mono">${inr(s.hra)}</span></div>
+        <div class="row-line"><span style="color:var(--slate);">Other allowances</span><span style="font-weight:600;" class="mono">${inr(s.allowances)}</span></div>
+        <div class="row-line"><span style="color:var(--slate);">Deductions</span><span style="font-weight:600;color:var(--rust);" class="mono">−${inr(s.deductions)}</span></div>
+      </div>
+      <div class="card" style="background:var(--ink);color:var(--paper);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;">
+        <div style="font-size:12.5px;color:#B9C0CC;">NET MONTHLY PAY</div>
+        <div class="display" style="font-size:32px;color:var(--amber);margin:8px 0;">${inr(net)}</div>
+        <div style="font-size:12px;color:#8993A3;">Payroll is managed by HR / Admin</div>
+      </div>
+    </div>`;
+}
+
+/* ---------- ADMIN: dashboard ---------- */
+function adminDashboardView(){
+  const pending = leaves.filter(l=>l.status==="Pending").length;
+  const totalPresent = employees.reduce((acc,e)=>acc+e.attendance.filter(d=>d.status==="present").length,0);
+  const depts = new Set(employees.map(e=>e.dept)).size;
+  return `
+    ${topbar("HR overview","Employee list, attendance records, and leave approvals")}
+    <div class="grid-4">
+      <div class="card"><div class="stat-value">${employees.length}</div><div class="stat-label">Employees</div></div>
+      <div class="card"><div class="stat-value">${pending}</div><div class="stat-label">Pending approvals</div></div>
+      <div class="card"><div class="stat-value">${totalPresent}</div><div class="stat-label">Present-days logged</div></div>
+      <div class="card"><div class="stat-value">${depts}</div><div class="stat-label">Departments</div></div>
+    </div>
+    <div class="card" style="margin-bottom:22px;">
+      <div class="card-title">Pending leave requests</div>
+      ${leaves.filter(l=>l.status==="Pending").length===0?'<div style="color:var(--slate);font-size:13.5px;">Nothing pending — all caught up.</div>':
+        leaves.filter(l=>l.status==="Pending").map(l=>`
+        <div class="row-line"><div><div style="font-size:14px;font-weight:600;">${l.empName} · ${l.type}</div>
+        <div style="font-size:12.5px;color:var(--slate);">${l.start} → ${l.end}</div></div>${pill("Pending","amber")}</div>`).join("")}
+    </div>
+    <div class="card">
+      <div class="card-title">Team ledger, today</div>
+      ${employees.map(e=>`
+        <div class="row-line">
+          <div style="display:flex;align-items:center;gap:14px;">
+            ${dot(e.attendance[TODAY-1]?.status||"upcoming")}
+            <div><div style="font-size:13.5px;font-weight:600;">${e.name}</div><div style="font-size:12px;color:var(--slate);">${e.title}</div></div>
+          </div>
+        </div>`).join("")}
+    </div>`;
+}
+
+/* ---------- ADMIN: employees list ---------- */
+function adminEmployeesView(){
+  return `
+    ${topbar("Employees","Switch between employees to view or edit their records")}
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;">
+      ${employees.map(e=>`
+        <div class="card emp-card" onclick="openEmployee('${e.id}')">
+          <div class="emp-header">
+            <div class="big-avatar">${initials(e.name)}</div>
+            <div><div style="font-size:14.5px;font-weight:600;">${e.name}</div><div style="font-size:12px;color:var(--slate);">${e.title}</div></div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;">${pill(e.id,"slate")}<span>›</span></div>
+        </div>`).join("")}
+    </div>`;
+}
+function openEmployee(id){ selectedEmpId = id; editingEmpDetail = false; render(); }
+
+/* ---------- ADMIN: employee detail ---------- */
+let editingEmpDetail = false;
+function adminEmployeeDetailView(e){
+  const fields = ["name","title","dept","email","phone","address"];
+  const net = e.salary.base+e.salary.hra+e.salary.allowances-e.salary.deductions;
+  return `
+    <button class="back-link" onclick="backToEmployees()">← Back to employees</button>
+    ${topbar(e.name, e.title+" · "+e.dept)}
+    <div class="grid-2">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;margin-bottom:14px;">
+          <div class="card-title" style="margin-bottom:0;">Details</div>
+          <button class="btn-ghost" onclick="toggleEditEmp()">${editingEmpDetail?"Cancel":"Edit all fields"}</button>
+        </div>
+        ${fields.map(k=>`
+          <div style="margin-bottom:12px;">
+            <div style="font-size:12px;color:var(--slate);margin-bottom:4px;text-transform:capitalize;">${k}</div>
+            ${editingEmpDetail ? `<input class="input" id="edit-emp-${k}" value="${e[k]}" style="padding:8px 10px;"/>` : `<div style="font-size:14px;font-weight:500;">${e[k]}</div>`}
+          </div>`).join("")}
+        ${editingEmpDetail?`<button class="btn-primary" style="width:auto;padding:11px 20px;" onclick="saveEmpDetail('${e.id}')">Save changes</button>`:""}
+      </div>
+      <div class="card">
+        <div class="card-title">Salary structure</div>
+        ${["base","hra","allowances","deductions"].map(k=>`
+          <div class="row-line">
+            <span style="font-size:13.5px;color:var(--slate);text-transform:capitalize;">${k}</span>
+            ${editingEmpDetail ? `<input type="number" class="input" id="edit-sal-${k}" value="${e.salary[k]}" style="width:120px;padding:7px 10px;text-align:right;"/>` : `<span style="font-weight:600;" class="mono">${inr(e.salary[k])}</span>`}
+          </div>`).join("")}
+        <div style="margin-top:14px;padding:12px 14px;background:var(--paper);border-radius:9px;display:flex;justify-content:space-between;">
+          <span style="font-weight:600;">Net pay</span><span style="font-weight:700;color:var(--green);">${inr(net)}</span>
+        </div>
+        <div style="margin-top:20px;"><div class="card-title" style="font-size:15px;">Attendance</div>${ledgerHTML(e.attendance)}</div>
+      </div>
+    </div>`;
+}
+function backToEmployees(){ selectedEmpId = null; render(); }
+function toggleEditEmp(){ editingEmpDetail = !editingEmpDetail; render(); }
+function saveEmpDetail(id){
+  const e = employees.find(x=>x.id===id);
+  ["name","title","dept","email","phone","address"].forEach(k=>{ e[k] = document.getElementById("edit-emp-"+k).value; });
+  ["base","hra","allowances","deductions"].forEach(k=>{ e.salary[k] = Number(document.getElementById("edit-sal-"+k).value); });
+  editingEmpDetail = false;
+  render();
+}
+
+/* ---------- ADMIN: attendance ---------- */
+function adminAttendanceView(){
+  return `
+    ${topbar("Attendance records","Attendance across every employee this month")}
+    <div style="display:grid;gap:14px;">
+      ${employees.map(e=>`
+        <div class="card">
+          <div class="emp-header" style="margin-bottom:12px;">
+            <div class="big-avatar" style="width:32px;height:32px;font-size:12.5px;">${initials(e.name)}</div>
+            <div><div style="font-size:14px;font-weight:600;">${e.name}</div><div style="font-size:12px;color:var(--slate);">${e.title}</div></div>
+          </div>
+          ${ledgerHTML(e.attendance)}
+        </div>`).join("")}
+    </div>`;
+}
+
+/* ---------- ADMIN: leave approvals ---------- */
+function adminLeaveView(){
+  return `
+    ${topbar("Leave approvals","Approve or reject requests. Changes reflect immediately for employees.")}
+    <div class="card">
+      ${leaves.length===0?'<div style="color:var(--slate);">No leave requests found.</div>':
+        leaves.slice().reverse().map(l=>`
+        <div class="row-line">
+          <div style="flex:1;">
+            <div style="font-size:14.5px;font-weight:600;">${l.empName} <span style="color:var(--slate);font-weight:500;">· ${l.type} leave</span></div>
+            <div style="font-size:12.5px;color:var(--slate);margin-top:2px;">${l.start} → ${l.end}</div>
+            ${l.remarks?`<div style="font-size:12.5px;color:var(--slate);margin-top:4px;font-style:italic;">"${l.remarks}"</div>`:""}
+          </div>
+          ${l.status==="Pending" ? `
+            <div style="display:flex;gap:8px;">
+              <button class="btn-approve" onclick="setLeaveStatus('${l.id}','Approved')">✓ Approve</button>
+              <button class="btn-reject" onclick="setLeaveStatus('${l.id}','Rejected')">✕ Reject</button>
+            </div>` : pill(l.status, leaveTone(l.status))}
+        </div>`).join("")}
+    </div>`;
+}
+function setLeaveStatus(id, status){
+  const l = leaves.find(x=>x.id===id);
+  if(l) l.status = status;
+  render();
+}
+
+/* ---------- ADMIN: payroll ---------- */
+function adminPayrollView(){
+  return `
+    ${topbar("Payroll control","View and update salary structures across the team")}
+    <div class="card">
+      <table class="payroll">
+        <thead><tr><th>Employee</th><th>Base</th><th>HRA</th><th>Allowances</th><th>Deductions</th><th>Net</th></tr></thead>
+        <tbody>
+          ${employees.map(e=>{
+            const net = e.salary.base+e.salary.hra+e.salary.allowances-e.salary.deductions;
+            return `<tr>
+              <td style="font-weight:600;">${e.name}</td>
+              <td class="mono">${inr(e.salary.base)}</td>
+              <td class="mono">${inr(e.salary.hra)}</td>
+              <td class="mono">${inr(e.salary.allowances)}</td>
+              <td class="mono" style="color:var(--rust);">${inr(e.salary.deductions)}</td>
+              <td class="net-cell">${inr(net)}</td>
+            </tr>`;
+          }).join("")}
+        </tbody>
+      </table>
+    </div>`;
+}
+</script>
+</body>
+</html>
